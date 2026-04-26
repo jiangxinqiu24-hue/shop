@@ -1,0 +1,199 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>向阳杂货铺</title>
+
+<style>
+body{
+  margin:0;
+  font-family:system-ui,"Microsoft YaHei";
+  background:#fff3d8;
+  color:#3b2f22;
+  padding:14px;
+}
+.box{
+  max-width:680px;
+  margin:auto;
+  background:#fffaf0;
+  border-radius:22px;
+  padding:16px;
+  box-shadow:0 8px 24px #0001;
+}
+h1{margin:0 0 6px}
+.s{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:8px;
+}
+.s div,.g,.log{
+  background:#ffe8b8;
+  border-radius:16px;
+  padding:10px;
+  margin:8px 0;
+}
+button{
+  border:0;
+  border-radius:14px;
+  background:#d88b35;
+  color:white;
+  font-weight:700;
+  padding:10px;
+  margin:4px;
+}
+.g button{width:46%}
+.a button{width:30%}
+.log{background:#fff}
+@media(max-width:520px){
+  .s{grid-template-columns:repeat(2,1fr)}
+  .a button{width:100%}
+}
+</style>
+<div class="box">
+  <h1>向阳杂货铺</h1>
+  <p>14天攒到500金币。没有抽卡，没有礼包，没有战令。</p>
+
+  <div id="end"></div>
+
+  <div class="s">
+    <div>天数 <b id="d"></b></div>
+    <div>金币 <b id="m"></b></div>
+    <div>体力 <b id="e"></b></div>
+    <div>名气 <b id="r"></b></div>
+  </div>
+
+  <div id="goods"></div>
+
+  <div class="a">
+    <button onclick="cat()">陪梨花咪</button>
+    <button onclick="ad()">宣传小店</button>
+    <button onclick="next()">结束今天</button>
+  </div>
+
+  <p>
+    猫咪心情：<b id="c"></b>/8　
+    库存估值：<b id="v"></b>
+  </p>
+
+  <button onclick="reset()">重新开店</button>
+
+  <h3>事件记录</h3>
+  <div class="log" id="log"></div>
+</div>
+<script>
+let G=[
+  ['tea','热茶',2,5],
+  ['cake','小蛋糕',6,14],
+  ['flower','小花束',10,24]
+];
+
+let T=[
+  '学生买走了小蛋糕。',
+  '梨花咪吸引了客人。',
+  '热茶卖得快。',
+  '隔壁老板夸招牌好看。',
+  '客人预订了花束。'
+];
+
+let S;
+
+function reset(){
+  S={
+    d:1,
+    m:80,
+    e:8,
+    r:1,
+    c:3,
+    i:{tea:0,cake:0,flower:0},
+    l:['你接手了一间小店。']
+  };
+  end.innerHTML='';
+  draw();
+}
+
+function val(){
+  return G.reduce((a,x)=>a+S.i[x[0]]*x[3],0);
+}
+
+function say(x){
+  S.l.unshift(x);
+  S.l=S.l.slice(0,6);
+  draw();
+}
+
+function buy(id){
+  if(S.d>14)return;
+  let x=G.find(a=>a[0]==id);
+  if(S.e<1)return say('体力不够。');
+  if(S.m<x[2])return say('金币不够。');
+  S.m-=x[2];
+  S.e--;
+  S.i[id]++;
+  say('进货：'+x[1]);
+}
+
+function sell(id){
+  if(S.d>14)return;
+  let x=G.find(a=>a[0]==id);
+  if(S.e<1)return say('体力不够。');
+  if(S.i[id]<1)return say(x[1]+'卖完了。');
+  let n=x[3]+Math.floor(Math.random()*(S.r+S.c));
+  S.m+=n;
+  S.e--;
+  S.i[id]--;
+  if(Math.random()>.7)S.r=Math.min(10,S.r+1);
+  say('卖出'+x[1]+'，收入'+n);
+}
+
+function cat(){
+  if(S.d>14)return;
+  if(S.e<1)return say('该休息了。');
+  S.e--;
+  S.c=Math.min(8,S.c+1);
+  say('梨花咪今天很开心。');
+}
+
+function ad(){
+  if(S.d>14)return;
+  if(S.e<2)return say('体力不够宣传。');
+  if(S.m<12)return say('金币不够宣传。');
+  S.e-=2;
+  S.m-=12;
+  S.r=Math.min(10,S.r+2);
+  say('名气上升。');
+}
+
+function next(){
+  if(S.d>14)return;
+  let p=S.r+S.c+Math.floor(val()/50);
+  S.m+=p;
+  S.d++;
+  S.e=8;
+  S.c=Math.max(1,S.c-1);
+  say(T[Math.floor(Math.random()*T.length)]+' 夜间收入+'+p);
+  if(S.d>14){
+    end.innerHTML='<h2>'+(S.m>=500?'通关成功！':'结算：')+'金币 '+S.m+'</h2>';
+  }
+}
+
+function draw(){
+  d.innerHTML=S.d;
+  m.innerHTML=S.m;
+  e.innerHTML=S.e;
+  r.innerHTML=S.r;
+  c.innerHTML=S.c;
+  v.innerHTML=val();
+
+  goods.innerHTML=G.map(x=>`
+    <div class="g">
+      <b>${x[1]}</b> 库存${S.i[x[0]]}<br>
+      成本${x[2]} 售价${x[3]}<br>
+      <button onclick="buy('${x[0]}')">进货</button>
+      <button onclick="sell('${x[0]}')">出售</button>
+    </div>
+  `).join('');
+
+  log.innerHTML=S.l.map(x=>'• '+x).join('<br>');
+}
+
+reset();
+</script>
